@@ -9,7 +9,7 @@ export async function getForecast(priceArea, limit) {
 
 async function getPrices(priceArea, limit = 50) {
   const url = new URL(
-    "https://api.energidataservice.dk/dataset/DayAheadPrices"
+    "https://api.energidataservice.dk/dataset/DayAheadPrices",
   );
   url.searchParams.set("limit", limit);
   url.searchParams.set("filter", JSON.stringify({ PriceArea: priceArea }));
@@ -17,7 +17,14 @@ async function getPrices(priceArea, limit = 50) {
   url.searchParams.set("sort", "TimeUTC asc");
   url.searchParams.set("columns", "TimeUTC,DayAheadPriceEUR");
 
-  const res = await fetch(url.toString());
+  const res = await fetch(url.toString(), {
+    // Cloudflare: cache successful statuses for 10 minutes
+    cf: {
+      cacheTtlByStatus: {
+        "200-299": 60 * 10,
+      },
+    },
+  });
 
   if (!res.ok) {
     throw new Error(`Could not fetch spot prices: ${await res.text()}`);
